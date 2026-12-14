@@ -1,6 +1,12 @@
 name: RaSel mobile
 on:
   workflow_dispatch:
+    inputs:
+      ios_runner:
+        type: choice
+        description: Standard macOS host for the iPhone build
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26]
   push:
     branches: [main]
     paths: ['.github/workflows/mobile.yml','hosted/src/**','ios/**','android/**','package.json']
@@ -32,7 +38,7 @@ jobs:
           path: RaSel.apk
           if-no-files-found: error
   ios:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.ios_runner || 'macos-26-intel' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -46,8 +52,15 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
           mkdir Payload
           ditto build/Build/Products/Release-iphoneos/App.app Payload/App.app
-          test -f Payload/App.app/public/index.html
+          test -s Payload/App.app/public/index.html
+          plutil -lint Payload/App.app/Info.plist
+          test "$(plutil -extract DTPlatformName raw Payload/App.app/Info.plist)" = iphoneos
+          xcrun lipo -verify_arch arm64 Payload/App.app/App
+          cmp dist/index.html Payload/App.app/public/index.html
+          diff -qr dist/assets Payload/App.app/public/assets
           ditto -c -k --keepParent Payload RaSel-unsigned.ipa
+          unzip -tq RaSel-unsigned.ipa
+          shasum -a 256 RaSel-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: RaSel-iPhone-unsigned
