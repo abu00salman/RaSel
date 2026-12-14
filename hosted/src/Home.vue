@@ -1,4 +1,7 @@
 <script setup>
+import { watchEffect } from "vue";
+import { call } from "./calls";
+
 import Transfer from "./Transfer.vue";
 import CallPanel from "./CallPanel.vue";
 import { Video } from "@lucide/vue";
@@ -117,6 +120,64 @@ async function copy() {
   } catch {
     fault.value = "@" + me.handle;
   }
+}
+
+const nativeNav = window.webkit?.messageHandlers?.raselNav;
+if (nativeNav) {
+  const update = () =>
+    nativeNav.postMessage({
+      show:
+        !current.value &&
+        !call.value &&
+        !document.querySelector("dialog[open]") &&
+        !document.querySelector("input:focus"),
+      tab: tab.value,
+      ar: lang.value === "ar",
+      dark: dark.value,
+    });
+  const select = (e) => {
+    if ([0, 1, 2].includes(e.detail)) {
+      current.value = null;
+      tab.value = e.detail;
+    }
+  };
+  window.addEventListener("rasel-tab", select);
+  const observer = new MutationObserver(update);
+  observer.observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["open"],
+  });
+  document.addEventListener("focusin", update);
+  document.addEventListener("focusout", update);
+  watchEffect(update);
+  onUnmounted(() => {
+    observer.disconnect();
+    window.removeEventListener("rasel-tab", select);
+    document.removeEventListener("focusin", update);
+    document.removeEventListener("focusout", update);
+    nativeNav.postMessage({ show: false });
+  });
+}
+async function clearLocal() {
+  if (
+    !current.value ||
+    !confirm(
+      t(
+        "حذف رسائل هذه المحادثة ومسودتها من هذا الجهاز فقط؟",
+        "Delete this chat and draft from this device only?",
+      ),
+    )
+  )
+    return;
+  const peer = current.value.handle;
+  current.value = null;
+  modal.value.close();
+  await nextTick();
+  await db.transaction("rw", db.messages, db.kv, async () => {
+    await historyFor(peer).delete();
+    await db.kv.delete("draft:" + peer);
+  });
 }
 </script>
 <template>
@@ -281,11 +342,12 @@ async function copy() {
             }}
           </p>
           <footer dir="ltr">
-            RaSel 0.4.1 • Closer Together<br />A Random Selection Product<br />Created
+            RaSel 0.4.2 • Closer Together<br />A Random Selection Product<br />Created
             by iRaMzi
           </footer>
         </div>
-        <nav class="glass">
+        <div v-if="nativeNav" style="height: 85px; flex: none"></div>
+        <nav v-else class="glass">
           <button
             v-for="(title, i) in tabs"
             :key="i"
@@ -356,6 +418,13 @@ async function copy() {
           <strong>@{{ k.handle }}</strong
           ><code>{{ k.value }}</code>
         </div>
+        <button
+          style="color: #e54a43"
+          v-if="current && keys.length > 1"
+          @click="clearLocal"
+        >
+          {{ t("حذف المحادثة من جهازي", "Clear chat on this device") }}
+        </button>
       </template>
     </dialog>
   </main>

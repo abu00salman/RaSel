@@ -1,0 +1,51 @@
+name: RaSel mobile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mobile.yml','hosted/src/**','ios/**','android/**','package.json']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci && npm run native
+      - run: cd android && ./gradlew assembleDebug --stacktrace
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk RaSel.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaSel-Android
+          path: RaSel.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci && npm run native
+      - name: Build unsigned iPhone package
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir Payload
+          ditto build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          test -f Payload/App.app/public/index.html
+          ditto -c -k --keepParent Payload RaSel-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaSel-iPhone-unsigned
+          path: RaSel-unsigned.ipa
+          if-no-files-found: error

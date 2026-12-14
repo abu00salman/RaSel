@@ -43,7 +43,7 @@ async function api(req, db, url) {
     if (!b || typeof b !== "object") return error("invalid");
   }
   if (post && path === "register") {
-    const { name, handle: h, pk, invite, token } = b;
+    const { name, handle: h, pk, token } = b;
     if (!handle(h)) return error("handle");
     if (
       typeof name !== "string" ||
@@ -52,33 +52,47 @@ async function api(req, db, url) {
       /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name)
     )
       return error("name");
-    if (!valid(pk, 43) || !valid(token, 43) || !valid(invite, 22))
-      return error("invite");
-    const code = await hash(invite),
-      digest = await hash(token);
-    if (!invites.includes(code)) return error("invite");
+    if (!valid(pk, 43) || !valid(token, 43) || /^A+$/.test(pk))
+      return error("invalid");
     if (!initialized) {
-      await db.batch(schema.map((s) => db.prepare(s)));
+      await db.batch([
+        ...schema.map((s) => db.prepare(s)),
+        db.prepare(
+          "CREATE TABLE IF NOT EXISTS signup_limits(bucket TEXT PRIMARY KEY, attempts INTEGER, expires INTEGER)",
+        ),
+      ]);
       initialized = true;
     }
-    const current = await q(
-      "SELECT handle,pk,token FROM users WHERE invite=?",
-      code,
+    const digest = await hash(token);
+    const existing = await q(
+      "SELECT handle,pk FROM users WHERE token=?",
+      digest,
     ).first();
-    if (current)
-      return current.handle === h &&
-        current.token === digest &&
-        current.pk === pk
+    if (existing)
+      return existing.handle === h && existing.pk === pk
         ? json({ handle: h })
-        : error("invite");
-    if (Date.now() > Date.parse("2026-12-21T23:59:59Z")) return error("invite");
+        : error("taken");
+    const now = Date.now(),
+      hour = Math.floor(now / 3600000);
+    const bucket = await hash(
+      hour + "-" + (req.headers.get("CF-Connecting-IP") || "unknown"),
+    );
+    const [, limit] = await db.batch([
+      q("DELETE FROM signup_limits WHERE expires<?", now),
+      q(
+        "INSERT INTO signup_limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts",
+        bucket,
+        (hour + 1) * 3600000,
+      ),
+    ]);
+    if (limit.results[0].attempts > 20) return error("rate", 429);
     const result = await q(
       "INSERT OR IGNORE INTO users VALUES(?,?,?,?,?)",
       h,
       name.trim(),
       pk,
       digest,
-      code,
+      null,
     ).run();
     return result.meta.changes ? json({ handle: h }, 201) : error("taken");
   }
@@ -332,8 +346,11 @@ export default {
         result = error("server", 500);
       }
       result.headers.set("Vary", "Origin");
-      if (req.headers.get("Origin") === pages) {
-        result.headers.set("Access-Control-Allow-Origin", pages);
+      const origin = req.headers.get("Origin");
+      if (
+        [pages, "capacitor://localhost", "https://localhost"].includes(origin)
+      ) {
+        result.headers.set("Access-Control-Allow-Origin", origin);
         result.headers.set(
           "Access-Control-Allow-Headers",
           "Content-Type, X-Rasel-Token",

@@ -6,22 +6,14 @@ import {
   Moon,
   Sun,
   AtSign,
-  Ticket,
   UserRound,
   ArrowRight,
   ShieldCheck,
   LoaderCircle,
-  Server,
 } from "@lucide/vue";
 import { lang, dark, t } from "./preferences";
-import { Capacitor } from "@capacitor/core";
 defineProps(["busy", "error"]);
 const emit = defineEmits(["create"]);
-const native = Capacitor.isNativePlatform();
-const address = ref(import.meta.env.VITE_RELAY_URL || "");
-const invite = ref(
-  new URLSearchParams(location.hash.slice(1)).get("invite") || "",
-);
 if (location.hash) history.replaceState(null, "", location.pathname);
 const name = ref(""),
   handle = ref("");
@@ -29,8 +21,7 @@ function submit() {
   emit("create", {
     name: name.value.trim(),
     handle: handle.value.toLowerCase().trim().replace(/^@/, ""),
-    invite: invite.value.trim(),
-    address: native ? address.value.trim() : "",
+    address: "",
   });
 }
 </script>
@@ -60,21 +51,11 @@ function submit() {
           <p>
             {{
               t(
-                "أنشئ حسابك بدعوة من العائلة أو الأصدقاء.",
-                "Create your account with an invite from family or friends.",
+                "اختر اسمك ومعرّفك وابدأ الحديث مع من تحب.",
+                "Choose a name and username to get started.",
               )
             }}
           </p>
-          <label v-if="native"
-            >{{ t("عنوان الخادم", "Server address")
-            }}<span class="field"
-              ><Server /><input
-                required
-                type="url"
-                placeholder="https://…"
-                dir="ltr"
-                v-model="address" /></span
-          ></label>
           <label
             >{{ t("الاسم", "Your name")
             }}<span class="field"
@@ -102,20 +83,6 @@ function submit() {
                   t('حروف إنجليزية وأرقام', 'Choose a unique username')
                 "
                 :dir="handle ? 'ltr' : undefined" /></span
-          ></label>
-          <label
-            >{{ t("رمز الدعوة", "Invite code")
-            }}<span class="field"
-              ><Ticket /><input
-                name="invite"
-                required
-                autocomplete="off"
-                v-model="invite"
-                autocapitalize="none"
-                :dir="invite ? 'ltr' : undefined"
-                :placeholder="
-                  t('أدخل رمز دعوتك', 'Enter your invite code')
-                " /></span
           ></label>
           <p v-if="error" role="alert">{{ error }}</p>
           <button class="primary" :disabled="busy">

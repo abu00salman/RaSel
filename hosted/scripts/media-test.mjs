@@ -3,11 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { expect } from "@playwright/test";
-const codes = [1, 2].map(() => randomBytes(16).toString("base64url"));
-const hashes = codes.map((c) => createHash("sha256").update(c).digest("hex"));
-const source = readFileSync("dist/server/index.js", "utf8")
-  .replace(/invites=\[.*?\];/, "invites=" + JSON.stringify(hashes) + ";")
-  .replace("2026-12-21", "2099-12-21");
+const source = readFileSync("dist/server/index.js", "utf8");
 const worker = (
   await import(
     "data:text/javascript;base64," + Buffer.from(source).toString("base64")
@@ -71,7 +67,7 @@ try {
     await p.goto("https://rasel.test/");
     await p.fill("[name=name]", name);
     await p.fill("[name=handle]", name);
-    await p.fill("[name=invite]", codes[i]);
+    await expect(p.locator("[name=invite]")).toHaveCount(0);
     await p.click(".primary");
     await p.waitForSelector("nav");
   }

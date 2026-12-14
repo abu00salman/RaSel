@@ -5,10 +5,6 @@ export const describe = (code) =>
       "استخدم ٣ إلى ٢٤ حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية.",
       "Use 3–24 English letters, numbers or underscores.",
     ),
-    invite: t(
-      "رمز الدعوة غير صالح أو مستخدم.",
-      "Invite invalid, expired or already used.",
-    ),
     taken: t(
       "المعرّف مستخدم. اختر معرّفًا آخر.",
       "Username taken. Try another one.",

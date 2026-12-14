@@ -4,9 +4,10 @@ import { identity, ready, wrap, unwrap, vaultKey, seal, open } from "./crypto";
 
 export const incomplete = ref(null);
 export const pages = import.meta.env.BASE_URL === "/RaSel/";
-const apiOrigin = pages
-  ? "https://rasel-iramzi.abu00salman-r.chatgpt.site"
-  : "";
+const apiOrigin =
+  pages || import.meta.env.MODE === "mobile"
+    ? "https://rasel-iramzi.abu00salman-r.chatgpt.site"
+    : "";
 export const db = new Dexie(pages ? "rasel-pages-v1" : "rasel");
 db.version(1).stores({
   kv: "",
@@ -84,11 +85,12 @@ export async function enroll(form) {
     });
   }
   const pending = await db.kv.get("enrollment");
-  const { invite, ...me } = await unwrap(key, pending, "enrollment");
+  const me = await unwrap(key, pending, "enrollment");
+  delete me.invite;
   const { pk, handle, name, token } = me;
   incomplete.value = { handle, address: me.address };
   try {
-    await request("register", { invite, pk, handle, name, token }, me);
+    await request("register", { pk, handle, name, token }, me);
   } catch (e) {
     if (e.status === 400) {
       await db.kv.delete("enrollment");

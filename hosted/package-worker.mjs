@@ -30,8 +30,6 @@ fs.writeFileSync(
   "dist/server/index.js",
   "const assets=" +
     JSON.stringify(assets) +
-    ",invites=" +
-    fs.readFileSync("worker/invites.json") +
     ";\n" +
     fs.readFileSync("worker/api.js"),
 );

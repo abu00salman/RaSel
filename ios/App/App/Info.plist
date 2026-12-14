@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSCameraUsageDescription</key><string>Use your camera for video calls you start or answer.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Record voice messages and participate in calls.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>Choose photos and videos to send in RaSel.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
