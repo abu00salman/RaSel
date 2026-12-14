@@ -321,12 +321,31 @@ export async function wake() {
       );
   }
 }
+async function applyRemoval() {
+  const removal = await request("removed");
+  if (!removal) return;
+  const { peer, ids } = removal;
+  const keys = ids.flatMap((id) => [
+    [peer, id],
+    [account.value.handle, id],
+  ]);
+  await db.transaction("rw", db.messages, async () => {
+    const rows = await db.messages.bulkGet(keys);
+    const matches = keys.filter((k, i) => rows[i]?.peer === peer);
+    if (matches.length) await db.messages.bulkDelete(matches);
+  });
+}
 function connect() {
+  applyRemoval().catch(() => {});
+
   const resume = () => {
     wake();
     live();
   };
-  addEventListener("online", resume);
+  addEventListener("online", () => {
+    resume();
+    applyRemoval().catch(() => {});
+  });
   addEventListener("offline", () => {
     offline.value = true;
     socket?.close();

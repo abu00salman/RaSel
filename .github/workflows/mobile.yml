@@ -22,6 +22,10 @@ jobs:
       - run: npm ci && npm run native
       - run: cd android && ./gradlew assembleDebug --stacktrace
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk RaSel.apk
+      - name: Verify APK signature
+        run: |
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose RaSel.apk
       - uses: actions/upload-artifact@v4
         with:
           name: RaSel-Android

@@ -23,7 +23,42 @@ const schema = [
 let streamReady = false;
 let signalsReady = false;
 let initialized;
-async function api(req, db, url) {
+// Apply a narrowly scoped, operator-approved removal to one inbox.
+// Never remove the peer's delivery records or any shared payload.
+let cleanup;
+async function reconcile(db, config) {
+  const { owner, peer, ids } = JSON.parse(config);
+  if (
+    ![owner, peer].every((v) => /^[a-f0-9]{64}$/.test(v)) ||
+    owner === peer ||
+    !Array.isArray(ids) ||
+    ids.length > 20 ||
+    !ids.every((id) => valid(id, 22))
+  )
+    throw Error("Invalid removal scope");
+  const ownerRow = await db
+    .prepare("SELECT handle FROM users WHERE invite=?")
+    .bind(owner)
+    .first();
+  const peerRow = await db
+    .prepare("SELECT handle FROM users WHERE invite=?")
+    .bind(peer)
+    .first();
+  if (!ownerRow || !peerRow) return;
+  const a = ownerRow.handle,
+    b = peerRow.handle;
+  await db.batch(
+    ids.map((id) =>
+      db
+        .prepare(
+          "DELETE FROM changes WHERE owner=? AND id=? AND EXISTS (SELECT 1 FROM msgs WHERE msgs.sender=changes.sender AND msgs.id=changes.id AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?)))",
+        )
+        .bind(a, id, a, b, b, a),
+    ),
+  );
+  return { owner: a, peer: b, ids };
+}
+async function api(req, db, url, removed) {
   const path = url.pathname.slice(5),
     post = req.method === "POST";
   const q = (sql, ...params) => db.prepare(sql).bind(...params);
@@ -102,6 +137,10 @@ async function api(req, db, url) {
     await q("SELECT handle FROM users WHERE token=?", await hash(token)).first()
   )?.handle;
   if (!me) return error("unauthorized", 401);
+  if (!post && path === "removed")
+    return json(
+      removed?.owner === me ? { peer: removed.peer, ids: removed.ids } : null,
+    );
   if (path === "stream") {
     if (!streamReady) {
       await db
@@ -334,6 +373,15 @@ async function api(req, db, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    let removed;
+    if (env.INBOX_REMOVAL) {
+      try {
+        cleanup ??= reconcile(env.DB, env.INBOX_REMOVAL);
+        removed = await cleanup;
+      } catch {
+        cleanup = undefined;
+      }
+    }
     if (url.pathname.startsWith("/api/")) {
       const pages = "https://abu00salman.github.io";
       let result;
@@ -341,7 +389,7 @@ export default {
         result =
           req.method === "OPTIONS"
             ? new Response(null, { status: 204 })
-            : await api(req, env.DB, url);
+            : await api(req, env.DB, url, removed);
       } catch {
         result = error("server", 500);
       }

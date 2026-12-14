@@ -1,15 +1,14 @@
-# RaSel Web 0.4.0
+# RaSel Web and mobile 0.4.2
 
-The hosted browser release uses a Worker with a D1 binding named DB. The separate root application remains the original Node/Capacitor 0.2 build. No private invitations, databases or hosting credentials are shipped here.
+Open registration uses a unique username and local device identity. No invitation or recovery service is required. The server throttles registration attempts. The root Capacitor projects bundle the hosted UI via npm run native in the repository root. The legacy Node 0.2 web demo remains separate.
 
-Use Node 24. Run npm ci from this directory. For an isolated test use an empty array in worker/invites.json. For private provisioning populate that ignored JSON array with SHA-256 hex digests of new random 16-byte base64url invite strings. Review the registration cutoff in worker/api.js before your own deployment. Retain the same origin and database when upgrading. Replacing either can break access to existing accounts.
+Use Node 24 and npm ci in hosted/ to build the Worker and run the local checks.
 
-    echo '[]' > worker/invites.json
     npm run build
     node package-worker.mjs
     CHROMIUM=/usr/bin/chromium VIDEO=/absolute/path/to/test.webm node scripts/media-test.mjs
 
-Only use the echo command for a fresh test checkout without an invite file. The test injects its own temporary hashes into the bundle in memory. It uses two Chromium contexts, synthetic capture, a local SQLite adapter and intercepted requests to the built Worker. Use a VP8 WebM fixture over 512 KiB to exercise chunking. Publish dist/server/index.js as a Worker. The root Node server does not implement these endpoints.
+The media test uses two Chromium contexts, synthetic capture, a local SQLite adapter and intercepted requests to the built Worker. Use a VP8 WebM fixture over 512 KiB to exercise chunking. Publish dist/server/index.js as a Worker. The root Node server does not implement these endpoints.
 
 ## Limits
 

@@ -25,3 +25,6 @@ The separate hosted/ tree contains Worker and browser sources for encrypted atta
 
 ## Web 0.4.1 · 2026-12-14
 GitHub Pages now serves the application directly at https://abu00salman.github.io/RaSel/ instead of forwarding the browser. The existing Worker and D1 binding remain the API. See hosted/README.md for deployment and one-time local migration. Each user must transfer their own account in private. Do not share the file or transfer code. The local integration suite passed account transfer with a prior message followed by voice recording, video and two-way fallback call tests.
+
+## 0.4.2 • 2026-12-14
+Public web, Pages and native builds now use open registration. Fixed the backend origin for native bundles and allowed their CORS origins. Existing mobile projects use npm run native from the root. SwiftUI hosts the iOS tab bar with iOS 26 glass and accessibility fallback. Android uses shared CSS material. The shield sheet on each chat offers local clearing. Server INBOX_REMOVAL is a private configuration for scoped removal, never commit its contents. It preserves peer events and account keys. See scripts/inbox-test.mjs in hosted/. GitHub Actions RaSel mobile builds a debug-signed APK and unsigned iphoneos IPA. Apple signing and handset validation remain pending. Never treat the legacy 0.2 web demo as the current release.
