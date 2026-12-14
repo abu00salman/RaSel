@@ -12,3 +12,4 @@ playwright-report/
 *.apk
 *.ipa
 .DS_Store
+hosted/worker/invites.json
