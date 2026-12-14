@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RaSel</string>
+    <string name="title_activity_main">RaSel</string>
+    <string name="package_name">com.randomselection.rasel</string>
+    <string name="custom_url_scheme">com.randomselection.rasel</string>
+</resources>

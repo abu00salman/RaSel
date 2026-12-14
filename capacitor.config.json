@@ -1,0 +1,7 @@
+{
+  "appId": "com.randomselection.rasel",
+  "appName": "RaSel",
+  "webDir": "dist",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,23 @@
+[Unit]
+Description=RaSel private messaging
+After=network.target
+
+[Service]
+User=rasel
+Group=rasel
+WorkingDirectory=/opt/rasel
+EnvironmentFile=/etc/rasel.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+StateDirectory=rasel
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rasel
+
+[Install]
+WantedBy=multi-user.target

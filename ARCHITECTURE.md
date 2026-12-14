@@ -1,0 +1,17 @@
+# Architecture · v0.2
+
+## Topology
+One origin serves the built Vue app, an Express JSON API and a ws notification channel. Node 24 LTS uses node:sqlite with WAL, foreign keys, transactions and an indexed per-user stream. server/db.js applies server/migrations/001.sql once via PRAGMA user_version. The process has no database credentials or Redis dependency. The relay is designed for a single writer on persistent local disk. Synchronous SQLite work can stall the Node event loop under load. Benchmark on the target host before onboarding 10–100 people. Move to PostgreSQL and an asynchronous driver before running several writers. A multi-instance deployment also needs shared wake-ups.
+
+One JS client keeps cryptographic behavior identical across PWA, iOS and Android in this alpha. This enables real two-client tests on Linux and reduces duplicate work. Tradeoffs include WebView storage, no native Liquid Glass and foreground-only sockets. The SwiftUI and Android projects embed the bundled client. Future native call controls, secure key storage, background tasks and notification extensions require platform code and device validation.
+
+## Data flow
+1. src/crypto.js creates a libsodium box key pair and independent bearer credential. src/store.js saves a wrapped pending enrollment before sending the public key, name, handle, invitation and token over TLS. The relay stores SHA-256 digests of the random invitation and token. A lost response can be retried with the same identity.
+2. Exact lookup or the first valid inbound message pins a peer key in IndexedDB. Sender creates a random 128-bit ID and 192-bit nonce, encrypts the versioned payload locally, then commits ciphertext and pending flag together. Dexie liveQuery updates the visible thread without waiting for network confirmation.
+3. POST /api/send persists a unique (sender,id) and one recipient event atomically. Identical retries return the existing stamp and state. Conflicts fail. Chronological stamps are server-assigned. The web socket sends a sync hint only. GET /api/sync?after=N returns at most 50 events for the authenticated account. A foreground poll backs up socket reconnection.
+4. The recipient verifies and stores the envelope, pins the peer, sets an acknowledgment flag and advances its cursor in one transaction. Invalid envelopes and changed keys are skipped with a warning. Receipt states 1 sent, 2 delivered and 3 read only advance. Only the addressed recipient may post acknowledgments. Opening a chat marks the thread read, subject to the local read-receipt preference.
+5. IndexedDB stores encrypted messages with a compound peer/time index. The newest 40 are selected initially. An explicit button expands the local window by 40. Vue reuses keyed bubbles and previously decoded text within that window. Growing the window indefinitely still increases query and DOM cost. Full virtualization is pending.
+6. scripts/offline.js creates a versioned service worker cache of same-origin static assets. The API is excluded. Native clients load bundled assets. Sync resumes on foreground or reconnect. The preview and tests use independent databases.
+
+## Boundaries
+server/app.js owns HTTP, access checks, invitation administration and the socket registry. server/cli.js provisions private codes and online backups. public/admin.html only requests counters and invitation metadata. src/Home.vue, Thread.vue and Welcome.vue consume the local store. No media, push, AI or third-party analytics services are contacted by the app.

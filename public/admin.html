@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RaSel | الإدارة</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font: 17px/1.7 system-ui;
+        background: #eaf4ff;
+        color: #081526;
+        margin: 0;
+      }
+      main {
+        max-width: 720px;
+        margin: auto;
+        padding: 5vw 20px;
+      }
+      img {
+        vertical-align: middle;
+        margin-inline-end: 12px;
+      }
+      section,
+      form {
+        padding: 22px;
+        background: white;
+        border-radius: 22px;
+        margin: 18px 0;
+      }
+      input,
+      button,
+      output {
+        font: inherit;
+        border: 1px solid #d6e6fa;
+        border-radius: 12px;
+        padding: 10px;
+        margin: 6px 0;
+        max-width: 100%;
+      }
+      button {
+        background: #0066ef;
+        color: white;
+        cursor: pointer;
+      }
+      output {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      li {
+        margin: 12px 0;
+      }
+      button + button {
+        margin-inline-start: 12px;
+      }
+    </style>
+    <script defer src="/admin.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1><img src="/logo.svg" alt="" width="48" />إدارة راسل</h1>
+      <form>
+        <label
+          >رمز المدير
+          <input type="password" dir="ltr" required autocomplete="off"
+        /></label>
+        <button>دخول</button>
+      </form>
+      <p role="status"></p>
+      <section hidden>
+        <h2>حالة الخدمة</h2>
+        <p id="stats"></p>
+        <button id="refresh">تحديث</button><button id="exit">خروج</button>
+        <h2>الدعوات الصالحة</h2>
+        <button id="create">إنشاء دعوة لسبعة أيام</button>
+        <output dir="ltr">—</output>
+        <ul></ul>
+      </section>
+    </main>
+  </body>
+</html>
