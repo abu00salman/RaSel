@@ -3,7 +3,11 @@ import { ref, shallowRef, watch } from "vue";
 import { identity, ready, wrap, unwrap, vaultKey, seal, open } from "./crypto";
 
 export const incomplete = ref(null);
-export const db = new Dexie("rasel");
+export const pages = import.meta.env.BASE_URL === "/RaSel/";
+const apiOrigin = pages
+  ? "https://rasel-iramzi.abu00salman-r.chatgpt.site"
+  : "";
+export const db = new Dexie(pages ? "rasel-pages-v1" : "rasel");
 db.version(1).stores({
   kv: "",
   peers: "handle, updated",
@@ -15,11 +19,11 @@ export const account = shallowRef(null),
   sendReads = ref(localStorage.reads !== "false");
 let key;
 export async function request(path, body, user = account.value) {
-  const response = await fetch(user.address + "/api/" + path, {
+  const response = await fetch((apiOrigin || user.address) + "/api/" + path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
     redirect: "error",
-    credentials: user.address ? "omit" : "same-origin",
+    credentials: apiOrigin || user.address ? "omit" : "same-origin",
     headers: {
       ...(body && { "Content-Type": "application/json" }),
       ...(path !== "register" && { "X-Rasel-Token": user.token }),
@@ -334,3 +338,48 @@ function connect() {
   resume();
 }
 watch(sendReads, (v) => (localStorage.reads = v));
+
+export async function snapshot() {
+  const data = await db.transaction(
+    "r",
+    db.kv,
+    db.peers,
+    db.messages,
+    async () => ({
+      cursor: (await db.kv.get("cursor")) || 0,
+      peers: await db.peers.toArray(),
+      messages: await db.messages.toArray(),
+    }),
+  );
+  data.drafts = await Promise.all(data.peers.map((p) => draft(p.handle)));
+  return { ...data, me: { ...account.value, address: "" }, v: 1 };
+}
+export async function restore(data) {
+  if (data.v !== 1 || !data.me?.token || data.me.address !== "")
+    throw Error("invalid");
+  const me = data.me;
+  const verified = await request("self", undefined, me);
+  if (verified.handle !== me.handle || verified.pk !== me.pk)
+    throw Error("invalid");
+  const saved = await wrap(key, me, "me");
+  const drafts = await Promise.all(
+    data.drafts.map(
+      (d, i) => d && wrap(key, d, "draft:" + data.peers[i].handle),
+    ),
+  );
+  await db.transaction("rw", db.kv, db.peers, db.messages, async () => {
+    if (
+      (await db.kv.get("me")) ||
+      (await db.kv.get("enrollment")) ||
+      (await db.messages.count())
+    )
+      throw Error("conflict");
+    await db.peers.bulkAdd(data.peers);
+    await db.messages.bulkAdd(data.messages);
+    for (const [i, d] of drafts.entries())
+      if (d) await db.kv.put(d, "draft:" + data.peers[i].handle);
+    await db.kv.add(saved, "me");
+    await db.kv.put(data.cursor, "cursor");
+  });
+  location.reload();
+}

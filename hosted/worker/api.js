@@ -143,6 +143,10 @@ async function api(req, db, url) {
     ).all();
     return json(data.results.reverse());
   }
+  if (path === "self" && !post)
+    return json(
+      await q("SELECT handle,pk FROM users WHERE handle=?", me).first(),
+    );
   if (path === "media") {
     await db
       .prepare(
@@ -317,11 +321,30 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) {
+      const pages = "https://abu00salman.github.io";
+      let result;
       try {
-        return await api(req, env.DB, url);
+        result =
+          req.method === "OPTIONS"
+            ? new Response(null, { status: 204 })
+            : await api(req, env.DB, url);
       } catch {
-        return error("server", 500);
+        result = error("server", 500);
       }
+      result.headers.set("Vary", "Origin");
+      if (req.headers.get("Origin") === pages) {
+        result.headers.set("Access-Control-Allow-Origin", pages);
+        result.headers.set(
+          "Access-Control-Allow-Headers",
+          "Content-Type, X-Rasel-Token",
+        );
+        result.headers.set(
+          "Access-Control-Allow-Methods",
+          "GET, POST, OPTIONS",
+        );
+        result.headers.set("Access-Control-Max-Age", "3600");
+      }
+      return result;
     }
     const asset = assets[url.pathname === "/" ? "/index.html" : url.pathname];
     if (!asset) return new Response("Not found", { status: 404 });

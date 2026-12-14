@@ -22,3 +22,6 @@ Next implement invite enrollment, encrypted local storage and relay, two isolate
 
 ## Hosted web 0.3 and 0.4 • 2026-12-14
 The separate hosted/ tree contains Worker and browser sources for encrypted attachments, MediaRecorder, foreground 1:1 WebRTC and an encrypted low-rate relay. Keep the existing D1 binding and web origin. gh-pages contains a redirect to that origin so browser storage remains available. Enabling Pages requires GitHub Pages administration permission. The native and root local builds remain at 0.2. See hosted/README.md for setup and limitations. Local tests verified recording, remote audio decode, a two-part video, bidirectional fallback audio/video, mute and hang-up under Chromium's restricted UDP policy. Direct peer connectivity and physical handsets still need testing.
+
+## Web 0.4.1 · 2026-12-14
+GitHub Pages now serves the application directly at https://abu00salman.github.io/RaSel/ instead of forwarding the browser. The existing Worker and D1 binding remain the API. See hosted/README.md for deployment and one-time local migration. Each user must transfer their own account in private. Do not share the file or transfer code. The local integration suite passed account transfer with a prior message followed by voice recording, video and two-way fallback call tests.

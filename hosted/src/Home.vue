@@ -1,4 +1,5 @@
 <script setup>
+import Transfer from "./Transfer.vue";
 import CallPanel from "./CallPanel.vue";
 import { Video } from "@lucide/vue";
 import { dial } from "./calls";
@@ -267,6 +268,7 @@ async function copy() {
           >
             <CheckCheck />{{ t("إيصالات القراءة", "Read receipts") }}<i />
           </button>
+          <Transfer exporting />
           <button @click="verify()">
             <ShieldCheck />{{ t("بصمة جهازي", "My device fingerprint") }}
           </button>
@@ -279,7 +281,7 @@ async function copy() {
             }}
           </p>
           <footer dir="ltr">
-            RaSel 0.4.0 • Closer Together<br />A Random Selection Product<br />Created
+            RaSel 0.4.1 • Closer Together<br />A Random Selection Product<br />Created
             by iRaMzi
           </footer>
         </div>

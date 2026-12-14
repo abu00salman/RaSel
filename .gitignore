@@ -13,3 +13,4 @@ playwright-report/
 *.ipa
 .DS_Store
 hosted/worker/invites.json
+hosted/pages-dist/

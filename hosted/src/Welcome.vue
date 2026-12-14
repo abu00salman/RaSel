@@ -1,4 +1,5 @@
 <script setup>
+import Transfer from "./Transfer.vue";
 import { ref } from "vue";
 import {
   Globe,
@@ -124,6 +125,7 @@ function submit() {
               class="forward"
             />
           </button>
+          <Transfer />
           <div class="privacy">
             <ShieldCheck :size="18" />{{
               t(

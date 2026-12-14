@@ -2,7 +2,7 @@
 **Closer Together · دائمًا أقرب**
 Developed by Random Selection · Created by iRaMzi
 
-[افتح راسل](https://rasel-iramzi.abu00salman-r.chatgpt.site/) · [مصدر نسخة الويب 0.4.0](hosted/README.md)
+[افتح راسل](https://abu00salman.github.io/RaSel/) · [مصدر نسخة الويب 0.4.0](hosted/README.md)
 
 تدعم نسخة الويب التسجيلات الصوتية والفيديو والصور والمكالمات الفردية أثناء فتح التطبيق على الجهازين. قد ينتقل الاتصال إلى وضع منخفض الجودة على الشبكات المقيدة. تعليمات التشغيل التالية تخص نسخة Node المحلية 0.2.0.
 

@@ -10,7 +10,8 @@
     "ui": "playwright test",
     "invite": "node --env-file-if-exists=.env server/cli.js invite",
     "icons": "node scripts/icons.js",
-    "format": "prettier --write src server tests scripts public/admin.js public/admin.html *.js *.json index.html --ignore-unknown"
+    "format": "prettier --write src server tests scripts public/admin.js public/admin.html *.js *.json index.html --ignore-unknown",
+    "pages": "vite build --base=/RaSel/ --outDir=pages-dist && node scripts/pages.mjs"
   },
   "author": "iRaMzi",
   "license": "UNLICENSED",
